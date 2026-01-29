@@ -140,7 +140,7 @@ function App() {
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
             <Trophy className="text-yellow-400" />
-            EA FC 26 Tracker
+            EAFC Tracker
           </h1>
           <button 
             onClick={handleResetAll}
