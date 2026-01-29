@@ -4,6 +4,7 @@ import { TaskState } from './taskTypes';
 import { clsx } from 'clsx';
 import { ChevronRight, Minus, Plus, RefreshCw, Trophy } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 function App() {
   // Load initial state from localStorage or default to 0
@@ -240,6 +241,7 @@ function App() {
         onCancel={closeModal}
         variant={modal.variant}
       />
+      <SpeedInsights />
     </div>
   );
 }
