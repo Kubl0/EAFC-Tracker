@@ -12,8 +12,10 @@ import { TaskModal } from './components/AddTaskModal';
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
   const [showCompleted, setShowCompleted] = useState(false);
-  const [showAddModal, setShowAddModal] = useState(false);
+  const [showTaskModal, setShowTaskModal] = useState(false);
+  const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
   const [userId, setUserId] = useState<string>('');
+  const [isEditMode, setIsEditMode] = useState(false);
 
   // Initialize userId
   useEffect(() => {
