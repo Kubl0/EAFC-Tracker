@@ -2,11 +2,15 @@ import { useState, useEffect } from 'react';
 import { TASKS } from './data';
 import { TaskState } from './taskTypes';
 import { clsx } from 'clsx';
-import { ChevronRight, Minus, Plus, RefreshCw, Trophy } from 'lucide-react';
+import { ChevronRight, Minus, Plus, Trophy } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { Menu, CompletedTasksModal } from './components/Menu';
 
 function App() {
+  const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
+  const [showCompleted, setShowCompleted] = useState(false);
+
   // Load initial state from localStorage or default to 0
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>(() => {
     const saved = localStorage.getItem('eafc-tracker-v1');
@@ -14,7 +18,19 @@ function App() {
     
     // Always initialize with ALL current tasks
     TASKS.forEach(task => {
-      initial[task.id] = { taskId: task.id, totalCompleted: 0, matchCompleted: 0 };
+      // Set default values requested by user if no saved state
+      let defaultTotal = 0;
+      if (!saved) {
+        switch (task.id) {
+          case '1': defaultTotal = 1; break; // Outside Box
+          case '5': defaultTotal = 2; break; // Assist French
+          case '7': defaultTotal = 2; break; // LaLiga Assist
+          case '8': defaultTotal = 1; break; // Score English
+          case '9': defaultTotal = 2; break; // 4 LaLiga
+          case '10': defaultTotal = 2; break; // 3 Premier League
+        }
+      }
+      initial[task.id] = { taskId: task.id, totalCompleted: defaultTotal, matchCompleted: 0 };
     });
 
     if (saved) {
@@ -142,13 +158,12 @@ function App() {
             <Trophy className="text-yellow-400" />
             EAFC Tracker
           </h1>
-          <button 
-            onClick={handleResetAll}
-            className="text-slate-400 hover:text-red-400 transition-colors p-2"
-            title="Zresetuj wszystko"
-          >
-            <RefreshCw size={20} />
-          </button>
+          <Menu 
+            currentMode={currentMode}
+            onModeChange={setCurrentMode}
+            onReset={handleResetAll}
+            onShowCompleted={() => setShowCompleted(true)}
+          />
         </div>
 
         <button
@@ -162,7 +177,16 @@ function App() {
 
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">
-        {TASKS.map(task => {
+        {TASKS.filter(task => {
+          // Filter by mode
+          if (task.mode !== currentMode) return false;
+          
+          // Filter out completed tasks
+          const state = taskStates[task.id];
+          if (state && (state.totalCompleted + state.matchCompleted) >= task.target) return false;
+          
+          return true;
+        }).map(task => {
           const state = taskStates[task.id] || { taskId: task.id, totalCompleted: 0, matchCompleted: 0 };
           const currentTotal = state.totalCompleted + state.matchCompleted;
           const isCompleted = currentTotal >= task.target;
@@ -241,6 +265,14 @@ function App() {
         onCancel={closeModal}
         variant={modal.variant}
       />
+      
+      <CompletedTasksModal 
+        isOpen={showCompleted}
+        onClose={() => setShowCompleted(false)}
+        tasks={TASKS}
+        taskStates={taskStates}
+      />
+
       <SpeedInsights />
     </div>
   );

@@ -3,6 +3,7 @@ export interface Task {
   description: string;
   target: number;
   autoIncrement?: boolean;
+  mode: 'normal' | 'rush';
 }
 
 export interface TaskState {
