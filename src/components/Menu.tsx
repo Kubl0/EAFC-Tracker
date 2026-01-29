@@ -1,7 +1,7 @@
-import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy } from 'lucide-react';
+import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { clsx } from 'clsx';
-import { Task, TaskState } from '../taskTypes';
+import { Task } from '../taskTypes';
 
 interface MenuProps {
   currentMode: 'normal' | 'rush';
