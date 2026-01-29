@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { INITIAL_TASKS } from './data';
 import { Task, TaskState } from './taskTypes';
 import { clsx } from 'clsx';
-import { ChevronRight, Minus, Plus, Trophy, Trash2 } from 'lucide-react';
+import { ChevronRight, Minus, Plus, Trophy, Trash2, Pencil } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
 import { supabase } from './lib/supabase';
 import { SpeedInsights } from '@vercel/speed-insights/react';
