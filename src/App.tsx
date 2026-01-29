@@ -4,39 +4,47 @@ import { TaskState } from './taskTypes';
 import { clsx } from 'clsx';
 import { ChevronRight, Minus, Plus, Trophy } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
+import { supabase } from './lib/supabase';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Menu, CompletedTasksModal } from './components/Menu';
 
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
   const [showCompleted, setShowCompleted] = useState(false);
+  const [userId, setUserId] = useState<string>('');
 
-  // Load initial state from localStorage or default to 0
+  // Initialize userId
+  useEffect(() => {
+    let id = localStorage.getItem('eafc-tracker-user-id');
+    if (!id) {
+      id = crypto.randomUUID();
+      localStorage.setItem('eafc-tracker-user-id', id);
+    }
+    setUserId(id);
+  }, []);
+
+  // Load initial state from Supabase or localStorage
   const [taskStates, setTaskStates] = useState<Record<string, TaskState>>(() => {
-    const saved = localStorage.getItem('eafc-tracker-v1');
+    // Start with default values
     const initial: Record<string, TaskState> = {};
-    
-    // Always initialize with ALL current tasks
     TASKS.forEach(task => {
-      // Set default values requested by user if no saved state
       let defaultTotal = 0;
-      if (!saved) {
-        switch (task.id) {
-          case '1': defaultTotal = 1; break; // Outside Box
-          case '5': defaultTotal = 2; break; // Assist French
-          case '7': defaultTotal = 2; break; // LaLiga Assist
-          case '8': defaultTotal = 1; break; // Score English
-          case '9': defaultTotal = 2; break; // 4 LaLiga
-          case '10': defaultTotal = 2; break; // 3 Premier League
-        }
+      switch (task.id) {
+        case '1': defaultTotal = 1; break; // Outside Box
+        case '5': defaultTotal = 2; break; // Assist French
+        case '7': defaultTotal = 2; break; // LaLiga Assist
+        case '8': defaultTotal = 1; break; // Score English
+        case '9': defaultTotal = 2; break; // 4 LaLiga
+        case '10': defaultTotal = 2; break; // 3 Premier League
       }
       initial[task.id] = { taskId: task.id, totalCompleted: defaultTotal, matchCompleted: 0 };
     });
-
+    
+    // Try to load from localStorage first for immediate render
+    const saved = localStorage.getItem('eafc-tracker-v1');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Merge saved state with initial structure to ensure new tasks exist
         return { ...initial, ...parsed };
       } catch (e) {
         console.error('Failed to parse saved state', e);
@@ -45,10 +53,50 @@ function App() {
     return initial;
   });
 
-  // Save to localStorage whenever state changes
+  // Fetch data from Supabase on mount
+  useEffect(() => {
+    if (!userId) return;
+
+    const fetchData = async () => {
+      const { data, error } = await supabase
+        .from('user_progress')
+        .select('data')
+        .eq('user_id', userId)
+        .single();
+
+      if (error) {
+        if (error.code !== 'PGRST116') { // Ignore "Row not found" error
+          console.error('Error fetching data:', error);
+        }
+      } else if (data) {
+        setTaskStates(prev => ({
+          ...prev,
+          ...(data.data as Record<string, TaskState>)
+        }));
+      }
+    };
+
+    fetchData();
+  }, [userId]);
+
+  // Save to Supabase whenever state changes
   useEffect(() => {
     localStorage.setItem('eafc-tracker-v1', JSON.stringify(taskStates));
-  }, [taskStates]);
+
+    // Save to Supabase (debounced ideally, but direct for now)
+    if (userId) {
+      supabase
+        .from('user_progress')
+        .upsert({ 
+          user_id: userId, 
+          data: taskStates,
+          updated_at: new Date().toISOString()
+        })
+        .then(({ error }) => {
+          if (error) console.error('Error saving to Supabase:', error);
+        });
+    }
+  }, [taskStates, userId]);
 
   const [modal, setModal] = useState<{
     isOpen: boolean;
