@@ -7,7 +7,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { supabase } from './lib/supabase';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Menu, CompletedTasksModal } from './components/Menu';
-import { AddTaskModal } from './components/AddTaskModal';
+import { TaskModal } from './components/AddTaskModal';
 
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
