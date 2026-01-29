@@ -318,7 +318,7 @@ function App() {
                 task.color,
                 isCompleted ? "opacity-50 grayscale" : (isMatchDone || isAuto ? "brightness-90 ring-4 ring-emerald-400" : "hover:brightness-110 active:scale-95"),
                 isAuto && !isCompleted && "cursor-default active:scale-100 hover:brightness-100",
-                isEditMode && "ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 cursor-default active:scale-100 hover:brightness-100"
+                isEditMode && "ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 cursor-default hover:brightness-100"
               )}
             >
               {/* Background Progress Bar */}
