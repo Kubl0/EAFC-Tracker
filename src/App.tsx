@@ -1,16 +1,18 @@
 import { useState, useEffect } from 'react';
-import { TASKS } from './data';
-import { TaskState } from './taskTypes';
+import { INITIAL_TASKS } from './data';
+import { Task, TaskState } from './taskTypes';
 import { clsx } from 'clsx';
-import { ChevronRight, Minus, Plus, Trophy } from 'lucide-react';
+import { ChevronRight, Minus, Plus, Trophy, Trash2 } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
 import { supabase } from './lib/supabase';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Menu, CompletedTasksModal } from './components/Menu';
+import { AddTaskModal } from './components/AddTaskModal';
 
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [userId, setUserId] = useState<string>('');
 
   // Initialize userId
@@ -31,33 +33,35 @@ function App() {
   }, []);
 
   // Load initial state from Supabase or localStorage
-  const [taskStates, setTaskStates] = useState<Record<string, TaskState>>(() => {
-    // Start with default values
-    const initial: Record<string, TaskState> = {};
-    TASKS.forEach(task => {
-      let defaultTotal = 0;
-      switch (task.id) {
-        case '1': defaultTotal = 1; break; // Outside Box
-        case '5': defaultTotal = 2; break; // Assist French
-        case '7': defaultTotal = 2; break; // LaLiga Assist
-        case '8': defaultTotal = 1; break; // Score English
-        case '9': defaultTotal = 2; break; // 4 LaLiga
-        case '10': defaultTotal = 2; break; // 3 Premier League
-      }
-      initial[task.id] = { taskId: task.id, totalCompleted: defaultTotal, matchCompleted: 0 };
-    });
-    
+  const [tasks, setTasks] = useState<Task[]>(() => {
     // Try to load from localStorage first for immediate render
     const saved = localStorage.getItem('eafc-tracker-v1');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        return { ...initial, ...parsed };
+        // Migration logic: Check if parsed data is array (new format) or object (old format)
+        if (Array.isArray(parsed)) {
+          return parsed;
+        } else {
+          // Migrate old format (Record<string, TaskState>) to new format (Task[])
+          const oldState = parsed as Record<string, TaskState>;
+          return INITIAL_TASKS.map(task => {
+            const state = oldState[task.id];
+            if (state) {
+              return {
+                ...task,
+                totalCompleted: state.totalCompleted,
+                matchCompleted: state.matchCompleted
+              };
+            }
+            return task;
+          });
+        }
       } catch (e) {
         console.error('Failed to parse saved state', e);
       }
     }
-    return initial;
+    return INITIAL_TASKS;
   });
 
   // Fetch data from Supabase on mount
@@ -76,10 +80,28 @@ function App() {
           console.error('Error fetching data:', error);
         }
       } else if (data) {
-        setTaskStates(prev => ({
-          ...prev,
-          ...(data.data as Record<string, TaskState>)
-        }));
+        const parsed = data.data;
+        if (Array.isArray(parsed)) {
+          setTasks(parsed as Task[]);
+        } else {
+           // Migrate old format from DB too
+           const oldState = parsed as Record<string, TaskState>;
+           setTasks(prev => {
+             // If we already have tasks (e.g. added new ones), we should be careful.
+             // But for now, let's assume DB is truth but we want to keep structure of INITIAL if migration
+             return INITIAL_TASKS.map(task => {
+                const state = oldState[task.id];
+                if (state) {
+                  return {
+                    ...task,
+                    totalCompleted: state.totalCompleted,
+                    matchCompleted: state.matchCompleted
+                  };
+                }
+                return task;
+             });
+           });
+        }
       }
     };
 
@@ -88,7 +110,7 @@ function App() {
 
   // Save to Supabase whenever state changes
   useEffect(() => {
-    localStorage.setItem('eafc-tracker-v1', JSON.stringify(taskStates));
+    localStorage.setItem('eafc-tracker-v1', JSON.stringify(tasks));
 
     // Save to Supabase (debounced ideally, but direct for now)
     if (userId) {
@@ -96,14 +118,14 @@ function App() {
         .from('user_progress')
         .upsert({ 
           user_id: userId, 
-          data: taskStates,
+          data: tasks,
           updated_at: new Date().toISOString()
         })
         .then(({ error }) => {
           if (error) console.error('Error saving to Supabase:', error);
         });
     }
-  }, [taskStates, userId]);
+  }, [tasks, userId]);
 
   const [modal, setModal] = useState<{
     isOpen: boolean;
@@ -122,35 +144,28 @@ function App() {
   const closeModal = () => setModal(prev => ({ ...prev, isOpen: false }));
 
   const handleIncrement = (taskId: string) => {
-    setTaskStates(prev => {
-      const current = prev[taskId];
-      const task = TASKS.find(t => t.id === taskId);
-      if (!task || current.totalCompleted + current.matchCompleted >= task.target) return prev;
+    setTasks(prev => prev.map(task => {
+      if (task.id !== taskId) return task;
+      if (task.totalCompleted + task.matchCompleted >= task.target) return task;
       
       return {
-        ...prev,
-        [taskId]: {
-          ...current,
-          matchCompleted: current.matchCompleted + 1
-        }
+        ...task,
+        matchCompleted: task.matchCompleted + 1
       };
-    });
+    }));
   };
 
   const handleDecrement = (taskId: string, e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent triggering the main click
-    setTaskStates(prev => {
-      const current = prev[taskId];
-      if (current.matchCompleted <= 0) return prev;
+    setTasks(prev => prev.map(task => {
+      if (task.id !== taskId) return task;
+      if (task.matchCompleted <= 0) return task;
       
       return {
-        ...prev,
-        [taskId]: {
-          ...current,
-          matchCompleted: current.matchCompleted - 1
-        }
+        ...task,
+        matchCompleted: task.matchCompleted - 1
       };
-    });
+    }));
   };
 
   const handleNextMatch = () => {
@@ -160,46 +175,63 @@ function App() {
       message: 'Czy na pewno chcesz zakończyć ten mecz i zapisać postępy? Spowoduje to zresetowanie licznika obecnego meczu.',
       variant: 'success',
       onConfirm: () => {
-        setTaskStates(prev => {
-          const next: Record<string, TaskState> = {};
-          Object.keys(prev).forEach(key => {
-            const state = prev[key];
-            const task = TASKS.find(t => t.id === key);
-            
-            // For auto-increment tasks, add 1 regardless of match state
+        setTasks(prev => prev.map(task => {
+           // For auto-increment tasks, add 1 regardless of match state
             // For others, add the matchCompleted amount
-            let additional = state.matchCompleted;
-            if (task?.autoIncrement) {
+            let additional = task.matchCompleted;
+            if (task.autoIncrement) {
               additional = 1;
             }
 
-            const newTotal = Math.min(task?.target || 9999, state.totalCompleted + additional);
+            const newTotal = Math.min(task.target, task.totalCompleted + additional);
 
-            next[key] = {
-              ...state,
+            return {
+              ...task,
               totalCompleted: newTotal,
               matchCompleted: 0
             };
-          });
-          return next;
-        });
+        }));
         closeModal();
       }
     });
   };
 
-  const handleResetAll = () => {
+  const handleFinishAll = () => {
     setModal({
       isOpen: true,
-      title: 'Zresetować wszystko?',
-      message: 'Czy na pewno chcesz zresetować WSZYSTKIE postępy? Tej operacji nie można cofnąć.',
+      title: 'Ukończyć wszystko?',
+      message: 'Czy na pewno chcesz oznaczyć WSZYSTKIE zadania jako ukończone?',
+      variant: 'warning',
+      onConfirm: () => {
+        setTasks(prev => prev.map(task => ({
+          ...task,
+          totalCompleted: task.target,
+          matchCompleted: 0
+        })));
+        closeModal();
+      }
+    });
+  };
+
+  const handleAddTask = (newTask: Omit<Task, 'id' | 'totalCompleted' | 'matchCompleted'>) => {
+    const task: Task = {
+      ...newTask,
+      id: crypto.randomUUID(),
+      totalCompleted: 0,
+      matchCompleted: 0
+    };
+    setTasks(prev => [...prev, task]);
+  };
+
+  const handleDeleteTask = (taskId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setModal({
+      isOpen: true,
+      title: 'Usunąć zadanie?',
+      message: 'Czy na pewno chcesz trwale usunąć to zadanie?',
       variant: 'danger',
       onConfirm: () => {
-        const reset: Record<string, TaskState> = {};
-        TASKS.forEach(task => {
-          reset[task.id] = { taskId: task.id, totalCompleted: 0, matchCompleted: 0 };
-        });
-        setTaskStates(reset);
+        setTasks(prev => prev.filter(t => t.id !== taskId));
         closeModal();
       }
     });
@@ -216,8 +248,9 @@ function App() {
           <Menu 
             currentMode={currentMode}
             onModeChange={setCurrentMode}
-            onReset={handleResetAll}
+            onFinishAll={handleFinishAll}
             onShowCompleted={() => setShowCompleted(true)}
+            onAddTask={() => setShowAddModal(true)}
           />
         </div>
 
@@ -232,22 +265,19 @@ function App() {
 
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">
-        {TASKS.filter(task => {
+        {tasks.filter(task => {
           // Filter by mode
           if (task.mode !== currentMode) return false;
           
           // Filter out completed tasks
-          const state = taskStates[task.id];
-          if (state && (state.totalCompleted + state.matchCompleted) >= task.target) return false;
+          if ((task.totalCompleted + task.matchCompleted) >= task.target) return false;
           
           return true;
         }).map(task => {
-          const state = taskStates[task.id] || { taskId: task.id, totalCompleted: 0, matchCompleted: 0 };
-          const currentTotal = state.totalCompleted + state.matchCompleted;
+          const currentTotal = task.totalCompleted + task.matchCompleted;
           const isCompleted = currentTotal >= task.target;
-          const isMatchDone = state.matchCompleted >= 1;
+          const isMatchDone = task.matchCompleted >= 1;
           const isAuto = !!task.autoIncrement;
-          const isAutoDone = isAuto && isMatchDone; 
           
           const progressPercent = Math.min(100, (currentTotal / task.target) * 100);
 
@@ -256,7 +286,7 @@ function App() {
               key={task.id}
               onClick={() => !isCompleted && !isMatchDone && !isAuto && handleIncrement(task.id)}
               className={clsx(
-                "relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 shadow-lg cursor-pointer overflow-hidden min-h-[160px]",
+                "relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 shadow-lg cursor-pointer overflow-hidden min-h-[160px] group",
                 task.color,
                 isCompleted ? "opacity-50 grayscale" : (isMatchDone || isAuto ? "brightness-90 ring-4 ring-emerald-400" : "hover:brightness-110 active:scale-95"),
                 isAuto && !isCompleted && "cursor-default active:scale-100 hover:brightness-100"
@@ -271,14 +301,22 @@ function App() {
                   style={{ width: `${progressPercent}%` }}
                 />
               </div>
+              
+              {/* Delete Button - Absolute Top Right */}
+              <button
+                onClick={(e) => handleDeleteTask(task.id, e)}
+                className="absolute top-2 right-2 p-1.5 bg-black/20 rounded-full text-white/70 hover:text-white hover:bg-red-500/80 transition-colors z-10"
+              >
+                <Trash2 size={16} />
+              </button>
 
-              <div className="flex justify-between items-start mb-2">
+              <div className="flex justify-between items-start mb-2 pr-6">
                 <span className="text-xs font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded-md">
                   {currentTotal} / {task.target}
                 </span>
-                {state.matchCompleted > 0 && !task.autoIncrement && (
+                {task.matchCompleted > 0 && !task.autoIncrement && (
                   <span className="bg-white text-black font-bold px-2 py-1 rounded-full text-xs animate-pulse">
-                    +{state.matchCompleted}
+                    +{task.matchCompleted}
                   </span>
                 )}
                 {task.autoIncrement && !isCompleted && (
@@ -288,12 +326,12 @@ function App() {
                 )}
               </div>
 
-              <h2 className="text-lg font-bold leading-tight shadow-black drop-shadow-md">
+              <h2 className="text-lg font-bold leading-tight shadow-black drop-shadow-md pr-2">
                 {task.description}
               </h2>
 
               <div className="mt-4 flex justify-end">
-                {state.matchCompleted > 0 && !task.autoIncrement && (
+                {task.matchCompleted > 0 && !task.autoIncrement && (
                   <button 
                     onClick={(e) => handleDecrement(task.id, e)}
                     className="p-2 bg-black/20 rounded-full hover:bg-black/40 transition-colors"
@@ -324,8 +362,13 @@ function App() {
       <CompletedTasksModal 
         isOpen={showCompleted}
         onClose={() => setShowCompleted(false)}
-        tasks={TASKS}
-        taskStates={taskStates}
+        tasks={tasks}
+      />
+
+      <AddTaskModal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        onAdd={handleAddTask}
       />
 
       <SpeedInsights />

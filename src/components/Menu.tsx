@@ -6,11 +6,12 @@ import { Task, TaskState } from '../taskTypes';
 interface MenuProps {
   currentMode: 'normal' | 'rush';
   onModeChange: (mode: 'normal' | 'rush') => void;
-  onReset: () => void;
+  onFinishAll: () => void;
   onShowCompleted: () => void;
+  onAddTask: () => void;
 }
 
-export function Menu({ currentMode, onModeChange, onReset, onShowCompleted }: MenuProps) {
+export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, onAddTask }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -62,6 +63,17 @@ export function Menu({ currentMode, onModeChange, onReset, onShowCompleted }: Me
             <div className="p-2">
               <button
                 onClick={() => {
+                  onAddTask();
+                  setIsOpen(false);
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+              >
+                <Plus size={20} className="text-blue-400" />
+                <span>Dodaj Zadanie</span>
+              </button>
+
+              <button
+                onClick={() => {
                   onShowCompleted();
                   setIsOpen(false);
                 }}
@@ -73,13 +85,13 @@ export function Menu({ currentMode, onModeChange, onReset, onShowCompleted }: Me
               
               <button
                 onClick={() => {
-                  onReset();
+                  onFinishAll();
                   setIsOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left text-red-400 hover:bg-red-500/10 rounded-lg transition-colors mt-1"
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-yellow-400 hover:bg-yellow-500/10 rounded-lg transition-colors mt-1"
               >
-                <RotateCcw size={20} />
-                <span>Zresetuj Wszystko</span>
+                <CheckCircle size={20} />
+                <span>Ukończ Wszystkie</span>
               </button>
             </div>
           </div>
@@ -93,15 +105,13 @@ interface CompletedTasksModalProps {
   isOpen: boolean;
   onClose: () => void;
   tasks: Task[];
-  taskStates: Record<string, TaskState>;
 }
 
-export function CompletedTasksModal({ isOpen, onClose, tasks, taskStates }: CompletedTasksModalProps) {
+export function CompletedTasksModal({ isOpen, onClose, tasks }: CompletedTasksModalProps) {
   if (!isOpen) return null;
 
   const completedTasks = tasks.filter(task => {
-    const state = taskStates[task.id];
-    return state && (state.totalCompleted + state.matchCompleted) >= task.target;
+    return (task.totalCompleted + task.matchCompleted) >= task.target;
   });
 
   return (

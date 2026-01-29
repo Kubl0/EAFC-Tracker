@@ -4,10 +4,7 @@ export interface Task {
   target: number;
   autoIncrement?: boolean;
   mode: 'normal' | 'rush';
-}
-
-export interface TaskState {
-  taskId: string;
+  color: string;
   totalCompleted: number;
   matchCompleted: number;
 }
