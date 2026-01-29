@@ -68,9 +68,43 @@ function App() {
       return;
     }
 
-    // 2. If data exists, use it
+    // 2. If data exists, sync with INITIAL_TASKS (Migration/Update logic)
     if (dbTasks && dbTasks.length > 0) {
-      setTasks(dbTasks.map(mapDbTaskToTask));
+      let currentTasks = dbTasks.map(mapDbTaskToTask);
+      
+      // Check for missing tasks from INITIAL_TASKS
+      const missingTasks = INITIAL_TASKS.filter(initTask => 
+        !currentTasks.some(currTask => currTask.description === initTask.description)
+      );
+
+      if (missingTasks.length > 0) {
+        console.log('Found missing tasks, syncing...', missingTasks);
+        
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const newInserts = missingTasks.map((t: any) => ({
+          user_id: userId,
+          description: t.description,
+          target: t.target,
+          auto_increment: t.autoIncrement || false,
+          mode: t.mode,
+          color: t.color,
+          total_completed: t.totalCompleted || 0,
+          match_completed: t.matchCompleted || 0,
+        }));
+
+        const { data: insertedTasks, error: syncError } = await supabase
+          .from('tasks')
+          .insert(newInserts)
+          .select();
+
+        if (syncError) {
+          console.error('Error syncing tasks:', syncError);
+        } else if (insertedTasks) {
+          currentTasks = [...currentTasks, ...insertedTasks.map(mapDbTaskToTask)];
+        }
+      }
+      
+      setTasks(currentTasks);
       setIsLoading(false);
       return;
     }
