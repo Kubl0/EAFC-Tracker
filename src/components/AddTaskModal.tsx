@@ -5,7 +5,7 @@ import { Task } from '../taskTypes';
 interface TaskModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (task: Omit<Task, 'id' | 'totalCompleted' | 'matchCompleted'>) => void;
+  onSave: (task: Omit<Task, 'id' | 'matchCompleted'>) => void;
   initialData?: Task;
   title: string;
 }
@@ -21,6 +21,7 @@ const COLORS = [
 export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskModalProps) {
   const [description, setDescription] = useState('');
   const [target, setTarget] = useState('10');
+  const [totalCompleted, setTotalCompleted] = useState('0');
   const [mode, setMode] = useState<'normal' | 'rush'>('normal');
   const [color, setColor] = useState(COLORS[Math.floor(Math.random() * COLORS.length)]);
   const [autoIncrement, setAutoIncrement] = useState(false);
@@ -29,6 +30,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
     if (isOpen && initialData) {
       setDescription(initialData.description);
       setTarget(initialData.target.toString());
+      setTotalCompleted(initialData.totalCompleted.toString());
       setMode(initialData.mode);
       setColor(initialData.color);
       setAutoIncrement(initialData.autoIncrement || false);
@@ -36,6 +38,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       // Reset defaults for new task
       setDescription('');
       setTarget('10');
+      setTotalCompleted('0');
       setMode('normal');
       setColor(COLORS[Math.floor(Math.random() * COLORS.length)]);
       setAutoIncrement(false);
@@ -49,6 +52,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
     onSave({
       description,
       target: parseInt(target) || 10,
+      totalCompleted: parseInt(totalCompleted) || 0,
       mode,
       color,
       autoIncrement
@@ -94,8 +98,20 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
                 required
               />
             </div>
-            
+
             <div>
+              <label className="block text-sm font-medium text-slate-400 mb-1">Wykonane</label>
+              <input 
+                type="number" 
+                value={totalCompleted}
+                onChange={(e) => setTotalCompleted(e.target.value)}
+                min="0"
+                className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
+                required
+              />
+            </div>
+            
+            <div className="col-span-2">
               <label className="block text-sm font-medium text-slate-400 mb-1">Tryb</label>
               <select 
                 value={mode}

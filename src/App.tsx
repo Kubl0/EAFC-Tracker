@@ -215,7 +215,7 @@ function App() {
     });
   };
 
-  const handleSaveTask = (taskData: Omit<Task, 'id' | 'totalCompleted' | 'matchCompleted'>) => {
+  const handleSaveTask = (taskData: Omit<Task, 'id' | 'matchCompleted'>) => {
     if (editingTask) {
       // Edit existing task
       setTasks(prev => prev.map(t => {
@@ -232,7 +232,6 @@ function App() {
       const task: Task = {
         ...taskData,
         id: crypto.randomUUID(),
-        totalCompleted: 0,
         matchCompleted: 0
       };
       setTasks(prev => [...prev, task]);
