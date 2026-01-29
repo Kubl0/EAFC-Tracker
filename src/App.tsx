@@ -15,6 +15,13 @@ function App() {
 
   // Initialize userId
   useEffect(() => {
+    // Use hardcoded ID from env if available, otherwise fallback to local/random
+    const envId = import.meta.env.VITE_USER_ID;
+    if (envId) {
+      setUserId(envId);
+      return;
+    }
+
     let id = localStorage.getItem('eafc-tracker-user-id');
     if (!id) {
       id = crypto.randomUUID();
