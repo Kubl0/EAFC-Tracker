@@ -168,7 +168,6 @@ function App() {
           const isCompleted = currentTotal >= task.target;
           const isMatchDone = state.matchCompleted >= 1;
           const isAuto = !!task.autoIncrement;
-          const isAutoDone = isAuto && isMatchDone; 
           
           const progressPercent = Math.min(100, (currentTotal / task.target) * 100);
 
