@@ -337,13 +337,13 @@ function App() {
                 <div className="absolute top-2 right-2 flex gap-2 z-10">
                   <button
                     onClick={(e) => handleEditClick(task, e)}
-                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-blue-500 transition-colors"
+                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-blue-500 transition-all active:scale-90"
                   >
                     <Pencil size={16} />
                   </button>
                   <button
                     onClick={(e) => handleDeleteTask(task.id, e)}
-                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-red-500 transition-colors"
+                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-red-500 transition-all active:scale-90"
                   >
                     <Trash2 size={16} />
                   </button>
