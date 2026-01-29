@@ -213,14 +213,36 @@ function App() {
     });
   };
 
-  const handleAddTask = (newTask: Omit<Task, 'id' | 'totalCompleted' | 'matchCompleted'>) => {
-    const task: Task = {
-      ...newTask,
-      id: crypto.randomUUID(),
-      totalCompleted: 0,
-      matchCompleted: 0
-    };
-    setTasks(prev => [...prev, task]);
+  const handleSaveTask = (taskData: Omit<Task, 'id' | 'totalCompleted' | 'matchCompleted'>) => {
+    if (editingTask) {
+      // Edit existing task
+      setTasks(prev => prev.map(t => {
+        if (t.id === editingTask.id) {
+          return {
+            ...t,
+            ...taskData
+          };
+        }
+        return t;
+      }));
+    } else {
+      // Add new task
+      const task: Task = {
+        ...taskData,
+        id: crypto.randomUUID(),
+        totalCompleted: 0,
+        matchCompleted: 0
+      };
+      setTasks(prev => [...prev, task]);
+    }
+    setShowTaskModal(false);
+    setEditingTask(undefined);
+  };
+
+  const handleEditClick = (task: Task, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingTask(task);
+    setShowTaskModal(true);
   };
 
   const handleDeleteTask = (taskId: string, e: React.MouseEvent) => {
@@ -250,7 +272,12 @@ function App() {
             onModeChange={setCurrentMode}
             onFinishAll={handleFinishAll}
             onShowCompleted={() => setShowCompleted(true)}
-            onAddTask={() => setShowAddModal(true)}
+            onAddTask={() => {
+              setEditingTask(undefined);
+              setShowTaskModal(true);
+            }}
+            isEditMode={isEditMode}
+            onToggleEditMode={() => setIsEditMode(!isEditMode)}
           />
         </div>
 
@@ -284,12 +311,13 @@ function App() {
           return (
             <div 
               key={task.id}
-              onClick={() => !isCompleted && !isMatchDone && !isAuto && handleIncrement(task.id)}
+              onClick={() => !isCompleted && !isMatchDone && !isAuto && !isEditMode && handleIncrement(task.id)}
               className={clsx(
                 "relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 shadow-lg cursor-pointer overflow-hidden min-h-[160px] group",
                 task.color,
                 isCompleted ? "opacity-50 grayscale" : (isMatchDone || isAuto ? "brightness-90 ring-4 ring-emerald-400" : "hover:brightness-110 active:scale-95"),
-                isAuto && !isCompleted && "cursor-default active:scale-100 hover:brightness-100"
+                isAuto && !isCompleted && "cursor-default active:scale-100 hover:brightness-100",
+                isEditMode && "ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 cursor-default active:scale-100 hover:brightness-100"
               )}
             >
               {/* Background Progress Bar */}
@@ -302,13 +330,23 @@ function App() {
                 />
               </div>
               
-              {/* Delete Button - Absolute Top Right */}
-              <button
-                onClick={(e) => handleDeleteTask(task.id, e)}
-                className="absolute top-2 right-2 p-1.5 bg-black/20 rounded-full text-white/70 hover:text-white hover:bg-red-500/80 transition-colors z-10"
-              >
-                <Trash2 size={16} />
-              </button>
+              {/* Edit Mode Buttons */}
+              {isEditMode && (
+                <div className="absolute top-2 right-2 flex gap-2 z-10">
+                  <button
+                    onClick={(e) => handleEditClick(task, e)}
+                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-blue-500 transition-colors"
+                  >
+                    <Pencil size={16} />
+                  </button>
+                  <button
+                    onClick={(e) => handleDeleteTask(task.id, e)}
+                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-red-500 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              )}
 
               <div className="flex justify-between items-start mb-2 pr-6">
                 <span className="text-xs font-bold uppercase tracking-wider bg-black/20 px-2 py-1 rounded-md">
@@ -331,7 +369,7 @@ function App() {
               </h2>
 
               <div className="mt-4 flex justify-end">
-                {task.matchCompleted > 0 && !task.autoIncrement && (
+                {task.matchCompleted > 0 && !task.autoIncrement && !isEditMode && (
                   <button 
                     onClick={(e) => handleDecrement(task.id, e)}
                     className="p-2 bg-black/20 rounded-full hover:bg-black/40 transition-colors"
@@ -339,7 +377,7 @@ function App() {
                     <Minus size={20} />
                   </button>
                 )}
-                {!isCompleted && !isMatchDone && !task.autoIncrement && (
+                {!isCompleted && !isMatchDone && !task.autoIncrement && !isEditMode && (
                    <div className="p-2 ml-2 bg-white/20 rounded-full">
                      <Plus size={20} />
                    </div>
@@ -365,10 +403,15 @@ function App() {
         tasks={tasks}
       />
 
-      <AddTaskModal
-        isOpen={showAddModal}
-        onClose={() => setShowAddModal(false)}
-        onAdd={handleAddTask}
+      <TaskModal
+        isOpen={showTaskModal}
+        onClose={() => {
+          setShowTaskModal(false);
+          setEditingTask(undefined);
+        }}
+        onSave={handleSaveTask}
+        initialData={editingTask}
+        title={editingTask ? 'Edytuj Zadanie' : 'Dodaj Nowe Zadanie'}
       />
 
       <SpeedInsights />

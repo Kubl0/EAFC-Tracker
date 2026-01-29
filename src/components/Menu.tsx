@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy, Plus } from 'lucide-react';
+import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy, Plus, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { Task } from '../taskTypes';
@@ -9,9 +9,11 @@ interface MenuProps {
   onFinishAll: () => void;
   onShowCompleted: () => void;
   onAddTask: () => void;
+  isEditMode: boolean;
+  onToggleEditMode: () => void;
 }
 
-export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, onAddTask }: MenuProps) {
+export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, onAddTask, isEditMode, onToggleEditMode }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -63,14 +65,43 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
             <div className="p-2">
               <button
                 onClick={() => {
-                  onAddTask();
+                  onToggleEditMode();
                   setIsOpen(false);
                 }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+                className={clsx(
+                  "w-full flex items-center gap-3 px-4 py-3 text-left rounded-lg transition-colors mb-1",
+                  isEditMode ? "bg-blue-500/10 text-blue-400" : "text-slate-300 hover:bg-slate-700 hover:text-white"
+                )}
               >
-                <Plus size={20} className="text-blue-400" />
-                <span>Dodaj Zadanie</span>
+                <Settings size={20} className={isEditMode ? "text-blue-400" : "text-slate-400"} />
+                <span>Tryb Edycji: {isEditMode ? 'WŁ' : 'WYŁ'}</span>
               </button>
+
+              {isEditMode && (
+                <>
+                  <button
+                    onClick={() => {
+                      onAddTask();
+                      setIsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+                  >
+                    <Plus size={20} className="text-blue-400" />
+                    <span>Dodaj Zadanie</span>
+                  </button>
+
+                  <button
+                    onClick={() => {
+                      onFinishAll();
+                      setIsOpen(false);
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-left text-yellow-400 hover:bg-yellow-500/10 rounded-lg transition-colors"
+                  >
+                    <CheckCircle size={20} />
+                    <span>Ukończ Wszystkie</span>
+                  </button>
+                </>
+              )}
 
               <button
                 onClick={() => {
@@ -81,17 +112,6 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
               >
                 <CheckCircle size={20} className="text-emerald-400" />
                 <span>Ukończone Zadania</span>
-              </button>
-              
-              <button
-                onClick={() => {
-                  onFinishAll();
-                  setIsOpen(false);
-                }}
-                className="w-full flex items-center gap-3 px-4 py-3 text-left text-yellow-400 hover:bg-yellow-500/10 rounded-lg transition-colors mt-1"
-              >
-                <CheckCircle size={20} />
-                <span>Ukończ Wszystkie</span>
               </button>
             </div>
           </div>
