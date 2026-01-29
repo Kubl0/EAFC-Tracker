@@ -115,11 +115,12 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
               <label className="block text-sm font-medium text-slate-400 mb-1">Tryb</label>
               <select 
                 value={mode}
-                onChange={(e) => setMode(e.target.value as 'normal' | 'rush')}
+                onChange={(e) => setMode(e.target.value as 'normal' | 'rush' | 'objectives')}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
               >
                 <option value="normal">Normal</option>
                 <option value="rush">Rush</option>
+                <option value="objectives">Objectives</option>
               </select>
             </div>
           </div>

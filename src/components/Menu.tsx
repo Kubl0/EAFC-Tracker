@@ -4,8 +4,8 @@ import { clsx } from 'clsx';
 import { Task } from '../taskTypes';
 
 interface MenuProps {
-  currentMode: 'normal' | 'rush';
-  onModeChange: (mode: 'normal' | 'rush') => void;
+  currentMode: 'normal' | 'rush' | 'objectives';
+  onModeChange: (mode: 'normal' | 'rush' | 'objectives') => void;
   onFinishAll: () => void;
   onShowCompleted: () => void;
   onAddTask: () => void;
@@ -34,30 +34,44 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
           <div className="absolute top-12 right-0 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl overflow-hidden z-50 animate-in slide-in-from-top-2 duration-200">
             <div className="p-4 border-b border-slate-700">
               <h3 className="font-bold text-white mb-2">Tryb Gry</h3>
-              <div className="flex bg-slate-900 p-1 rounded-lg">
+              <div className="flex flex-col gap-2 bg-slate-900 p-2 rounded-lg">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => {
+                      onModeChange('normal');
+                      setIsOpen(false);
+                    }}
+                    className={clsx(
+                      "flex-1 py-2 text-sm font-bold rounded-md transition-all",
+                      currentMode === 'normal' ? "bg-emerald-500 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
+                    )}
+                  >
+                    Normal
+                  </button>
+                  <button
+                    onClick={() => {
+                      onModeChange('rush');
+                      setIsOpen(false);
+                    }}
+                    className={clsx(
+                      "flex-1 py-2 text-sm font-bold rounded-md transition-all",
+                      currentMode === 'rush' ? "bg-amber-500 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
+                    )}
+                  >
+                    Rush
+                  </button>
+                </div>
                 <button
                   onClick={() => {
-                    onModeChange('normal');
+                    onModeChange('objectives');
                     setIsOpen(false);
                   }}
                   className={clsx(
-                    "flex-1 py-2 text-sm font-bold rounded-md transition-all",
-                    currentMode === 'normal' ? "bg-emerald-500 text-white shadow-lg" : "text-slate-400 hover:text-white"
+                    "w-full py-2 text-sm font-bold rounded-md transition-all",
+                    currentMode === 'objectives' ? "bg-purple-600 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
                   )}
                 >
-                  Normal
-                </button>
-                <button
-                  onClick={() => {
-                    onModeChange('rush');
-                    setIsOpen(false);
-                  }}
-                  className={clsx(
-                    "flex-1 py-2 text-sm font-bold rounded-md transition-all",
-                    currentMode === 'rush' ? "bg-amber-500 text-white shadow-lg" : "text-slate-400 hover:text-white"
-                  )}
-                >
-                  Rush
+                  Objectives
                 </button>
               </div>
             </div>
