@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { INITIAL_TASKS } from './data';
-import { Task, TaskState } from './taskTypes';
+import { Task } from './taskTypes';
 import { clsx } from 'clsx';
 import { ChevronRight, Minus, Plus, Trophy, Trash2, Pencil } from 'lucide-react';
 import { ConfirmModal } from './components/ConfirmModal';
@@ -16,10 +16,12 @@ function App() {
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
   const [userId, setUserId] = useState<string>('');
   const [isEditMode, setIsEditMode] = useState(false);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [isLoading, setIsLoading] = useState(true);
 
   // Initialize userId
   useEffect(() => {
-    // Use hardcoded ID from env if available, otherwise fallback to local/random
     const envId = import.meta.env.VITE_USER_ID;
     if (envId) {
       setUserId(envId);
@@ -34,100 +36,92 @@ function App() {
     setUserId(id);
   }, []);
 
-  // Load initial state from Supabase or localStorage
-  const [tasks, setTasks] = useState<Task[]>(() => {
-    // Try to load from localStorage first for immediate render
-    const saved = localStorage.getItem('eafc-tracker-v1');
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        // Migration logic: Check if parsed data is array (new format) or object (old format)
-        if (Array.isArray(parsed)) {
-          return parsed;
-        } else {
-          // Migrate old format (Record<string, TaskState>) to new format (Task[])
-          const oldState = parsed as Record<string, TaskState>;
-          return INITIAL_TASKS.map(task => {
-            const state = oldState[task.id];
-            if (state) {
-              return {
-                ...task,
-                totalCompleted: state.totalCompleted,
-                matchCompleted: state.matchCompleted
-              };
-            }
-            return task;
-          });
-        }
-      } catch (e) {
-        console.error('Failed to parse saved state', e);
-      }
-    }
-    return INITIAL_TASKS;
+  // Helper to map DB result to Task object
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const mapDbTaskToTask = (dbTask: any): Task => ({
+    id: dbTask.id,
+    description: dbTask.description,
+    target: dbTask.target,
+    autoIncrement: dbTask.auto_increment,
+    mode: dbTask.mode,
+    color: dbTask.color,
+    totalCompleted: dbTask.total_completed,
+    matchCompleted: dbTask.match_completed
   });
 
-  // Fetch data from Supabase on mount
-  useEffect(() => {
+  // Fetch data from Supabase
+  const fetchTasks = async () => {
     if (!userId) return;
+    
+    setIsLoading(true);
+    
+    // 1. Try to fetch from 'tasks' table
+    const { data: dbTasks, error } = await supabase
+      .from('tasks')
+      .select('*')
+      .eq('user_id', userId)
+      .order('created_at', { ascending: true });
 
-    const fetchData = async () => {
-      const { data, error } = await supabase
-        .from('user_progress')
-        .select('data')
-        .eq('user_id', userId)
-        .single();
-
-      if (error) {
-        if (error.code !== 'PGRST116') { // Ignore "Row not found" error
-          console.error('Error fetching data:', error);
-        }
-      } else if (data) {
-        const parsed = data.data;
-        if (Array.isArray(parsed)) {
-          setTasks(parsed as Task[]);
-        } else {
-           // Migrate old format from DB too
-           const oldState = parsed as Record<string, TaskState>;
-           setTasks(prev => {
-             // If we already have tasks (e.g. added new ones), we should be careful.
-             // But for now, let's assume DB is truth but we want to keep structure of INITIAL if migration
-             return INITIAL_TASKS.map(task => {
-                const state = oldState[task.id];
-                if (state) {
-                  return {
-                    ...task,
-                    totalCompleted: state.totalCompleted,
-                    matchCompleted: state.matchCompleted
-                  };
-                }
-                return task;
-             });
-           });
-        }
-      }
-    };
-
-    fetchData();
-  }, [userId]);
-
-  // Save to Supabase whenever state changes
-  useEffect(() => {
-    localStorage.setItem('eafc-tracker-v1', JSON.stringify(tasks));
-
-    // Save to Supabase (debounced ideally, but direct for now)
-    if (userId) {
-      supabase
-        .from('user_progress')
-        .upsert({ 
-          user_id: userId, 
-          data: tasks,
-          updated_at: new Date().toISOString()
-        })
-        .then(({ error }) => {
-          if (error) console.error('Error saving to Supabase:', error);
-        });
+    if (error) {
+      console.error('Error fetching tasks:', error);
+      setIsLoading(false);
+      return;
     }
-  }, [tasks, userId]);
+
+    // 2. If data exists, use it
+    if (dbTasks && dbTasks.length > 0) {
+      setTasks(dbTasks.map(mapDbTaskToTask));
+      setIsLoading(false);
+      return;
+    }
+
+    // 3. If no data in 'tasks', check 'user_progress' (Legacy Migration)
+    const { data: legacyData } = await supabase
+      .from('user_progress')
+      .select('data')
+      .eq('user_id', userId)
+      .single();
+
+    let tasksToInsert = INITIAL_TASKS;
+
+    if (legacyData && legacyData.data) {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const parsed = legacyData.data as any;
+        if (Array.isArray(parsed)) {
+            tasksToInsert = parsed as Task[];
+        }
+    }
+
+    // 4. Insert initial data (either migrated or default) into 'tasks' table
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const dbInserts = tasksToInsert.map((t: any) => ({
+      user_id: userId,
+      description: t.description,
+      target: t.target,
+      auto_increment: t.autoIncrement || false,
+      mode: t.mode,
+      color: t.color,
+      total_completed: t.totalCompleted || 0,
+      match_completed: t.matchCompleted || 0,
+    }));
+
+    const { data: newTasks, error: insertError } = await supabase
+      .from('tasks')
+      .insert(dbInserts)
+      .select();
+
+    if (insertError) {
+      console.error('Error seeding tasks:', insertError);
+    } else if (newTasks) {
+      setTasks(newTasks.map(mapDbTaskToTask));
+    }
+    
+    setIsLoading(false);
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [userId]);
 
   const [modal, setModal] = useState<{
     isOpen: boolean;
@@ -145,29 +139,41 @@ function App() {
 
   const closeModal = () => setModal(prev => ({ ...prev, isOpen: false }));
 
-  const handleIncrement = (taskId: string) => {
-    setTasks(prev => prev.map(task => {
-      if (task.id !== taskId) return task;
-      if (task.totalCompleted + task.matchCompleted >= task.target) return task;
-      
-      return {
-        ...task,
-        matchCompleted: task.matchCompleted + 1
-      };
-    }));
+  // Optimistic UI updates helper
+  const updateLocalTask = (taskId: string, updates: Partial<Task>) => {
+    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, ...updates } : t));
   };
 
-  const handleDecrement = (taskId: string, e: React.MouseEvent) => {
-    e.stopPropagation(); // Prevent triggering the main click
-    setTasks(prev => prev.map(task => {
-      if (task.id !== taskId) return task;
-      if (task.matchCompleted <= 0) return task;
-      
-      return {
-        ...task,
-        matchCompleted: task.matchCompleted - 1
-      };
-    }));
+  const handleIncrement = async (taskId: string) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+    if (task.totalCompleted + task.matchCompleted >= task.target) return;
+
+    const newMatchCompleted = task.matchCompleted + 1;
+    
+    // Optimistic update
+    updateLocalTask(taskId, { matchCompleted: newMatchCompleted });
+
+    // DB Update
+    await supabase.from('tasks').update({ 
+        match_completed: newMatchCompleted,
+        updated_at: new Date().toISOString()
+    }).eq('id', taskId);
+  };
+
+  const handleDecrement = async (taskId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const task = tasks.find(t => t.id === taskId);
+    if (!task || task.matchCompleted <= 0) return;
+
+    const newMatchCompleted = task.matchCompleted - 1;
+
+    updateLocalTask(taskId, { matchCompleted: newMatchCompleted });
+
+    await supabase.from('tasks').update({ 
+        match_completed: newMatchCompleted,
+        updated_at: new Date().toISOString()
+    }).eq('id', taskId);
   };
 
   const handleNextMatch = () => {
@@ -176,24 +182,43 @@ function App() {
       title: 'Zakończyć mecz?',
       message: 'Czy na pewno chcesz zakończyć ten mecz i zapisać postępy? Spowoduje to zresetowanie licznika obecnego meczu.',
       variant: 'success',
-      onConfirm: () => {
-        setTasks(prev => prev.map(task => {
-           // For auto-increment tasks, add 1 regardless of match state
-            // For others, add the matchCompleted amount
+      onConfirm: async () => {
+        // Calculate updates
+        const updates = tasks.map(task => {
             let additional = task.matchCompleted;
             if (task.autoIncrement) {
               additional = 1;
             }
-
             const newTotal = Math.min(task.target, task.totalCompleted + additional);
-
+            
             return {
-              ...task,
-              totalCompleted: newTotal,
-              matchCompleted: 0
+                id: task.id,
+                total_completed: newTotal,
+                match_completed: 0,
+                updated_at: new Date().toISOString()
             };
+        });
+
+        // Optimistic
+        setTasks(prev => prev.map(task => {
+            let additional = task.matchCompleted;
+            if (task.autoIncrement) additional = 1;
+            const newTotal = Math.min(task.target, task.totalCompleted + additional);
+            return { ...task, totalCompleted: newTotal, matchCompleted: 0 };
         }));
+
         closeModal();
+
+        // DB Update (Batch)
+        const promises = updates.map(u => 
+            supabase.from('tasks').update({
+                total_completed: u.total_completed,
+                match_completed: u.match_completed,
+                updated_at: u.updated_at
+            }).eq('id', u.id)
+        );
+        
+        await Promise.all(promises);
       }
     });
   };
@@ -204,37 +229,63 @@ function App() {
       title: 'Ukończyć wszystko?',
       message: 'Czy na pewno chcesz oznaczyć WSZYSTKIE zadania jako ukończone?',
       variant: 'warning',
-      onConfirm: () => {
+      onConfirm: async () => {
+        // Optimistic
         setTasks(prev => prev.map(task => ({
           ...task,
           totalCompleted: task.target,
           matchCompleted: 0
         })));
         closeModal();
+
+        // DB Update
+        const promises = tasks.map(task => 
+            supabase.from('tasks').update({
+                total_completed: task.target,
+                match_completed: 0,
+                updated_at: new Date().toISOString()
+            }).eq('id', task.id)
+        );
+        await Promise.all(promises);
       }
     });
   };
 
-  const handleSaveTask = (taskData: Omit<Task, 'id' | 'matchCompleted'>) => {
+  const handleSaveTask = async (taskData: Omit<Task, 'id' | 'matchCompleted'>) => {
     if (editingTask) {
-      // Edit existing task
-      setTasks(prev => prev.map(t => {
-        if (t.id === editingTask.id) {
-          return {
-            ...t,
-            ...taskData
-          };
-        }
-        return t;
-      }));
+      // Edit
+      // Optimistic
+      setTasks(prev => prev.map(t => t.id === editingTask.id ? { ...t, ...taskData } : t));
+      
+      // DB
+      await supabase.from('tasks').update({
+          description: taskData.description,
+          target: taskData.target,
+          total_completed: taskData.totalCompleted,
+          mode: taskData.mode,
+          color: taskData.color,
+          auto_increment: taskData.autoIncrement,
+          updated_at: new Date().toISOString()
+      }).eq('id', editingTask.id);
+
     } else {
-      // Add new task
-      const task: Task = {
-        ...taskData,
-        id: crypto.randomUUID(),
-        matchCompleted: 0
+      // Add
+      const newDbTask = {
+          user_id: userId,
+          description: taskData.description,
+          target: taskData.target,
+          total_completed: taskData.totalCompleted || 0,
+          match_completed: 0,
+          mode: taskData.mode,
+          color: taskData.color,
+          auto_increment: taskData.autoIncrement || false,
       };
-      setTasks(prev => [...prev, task]);
+
+      const { data } = await supabase.from('tasks').insert(newDbTask).select().single();
+      
+      if (data) {
+          setTasks(prev => [...prev, mapDbTaskToTask(data)]);
+      }
     }
     setShowTaskModal(false);
     setEditingTask(undefined);
@@ -246,16 +297,20 @@ function App() {
     setShowTaskModal(true);
   };
 
-  const handleDeleteTask = (taskId: string, e: React.MouseEvent) => {
+  const handleDeleteTask = async (taskId: string, e: React.MouseEvent) => {
     e.stopPropagation();
     setModal({
       isOpen: true,
       title: 'Usunąć zadanie?',
       message: 'Czy na pewno chcesz trwale usunąć to zadanie?',
       variant: 'danger',
-      onConfirm: () => {
+      onConfirm: async () => {
+        // Optimistic
         setTasks(prev => prev.filter(t => t.id !== taskId));
         closeModal();
+
+        // DB
+        await supabase.from('tasks').delete().eq('id', taskId);
       }
     });
   };
