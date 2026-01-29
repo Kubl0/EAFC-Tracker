@@ -4,7 +4,7 @@ create table if not exists public.tasks (
   description text not null,
   target integer not null default 10,
   auto_increment boolean default false,
-  mode text not null check (mode in ('normal', 'rush')),
+  mode text not null check (mode in ('normal', 'rush', 'objectives', 'rivals')),
   color text,
   total_completed integer default 0,
   match_completed integer default 0,

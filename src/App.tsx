@@ -10,7 +10,7 @@ import { Menu, CompletedTasksModal } from './components/Menu';
 import { TaskModal } from './components/AddTaskModal';
 
 function App() {
-  const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
+  const [currentMode, setCurrentMode] = useState<'normal' | 'rush' | 'objectives' | 'rivals'>('objectives');
   const [showCompleted, setShowCompleted] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
@@ -316,7 +316,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 p-4 pb-24 text-white">
+    <div className="min-h-screen bg-slate-900 p-4 pb-8 text-white">
       <header className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
