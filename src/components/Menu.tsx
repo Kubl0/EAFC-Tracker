@@ -4,8 +4,8 @@ import { clsx } from 'clsx';
 import { Task } from '../taskTypes';
 
 interface MenuProps {
-  currentMode: 'normal' | 'rush' | 'objectives';
-  onModeChange: (mode: 'normal' | 'rush' | 'objectives') => void;
+  currentMode: 'normal' | 'rush' | 'objectives' | 'rivals';
+  onModeChange: (mode: 'normal' | 'rush' | 'objectives' | 'rivals') => void;
   onFinishAll: () => void;
   onShowCompleted: () => void;
   onAddTask: () => void;
@@ -61,18 +61,32 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
                     Rush
                   </button>
                 </div>
-                <button
-                  onClick={() => {
-                    onModeChange('objectives');
-                    setIsOpen(false);
-                  }}
-                  className={clsx(
-                    "w-full py-2 text-sm font-bold rounded-md transition-all",
-                    currentMode === 'objectives' ? "bg-purple-600 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
-                  )}
-                >
-                  Objectives
-                </button>
+                <div className="flex gap-2">
+                    <button
+                      onClick={() => {
+                        onModeChange('objectives');
+                        setIsOpen(false);
+                      }}
+                      className={clsx(
+                        "flex-1 py-2 text-sm font-bold rounded-md transition-all",
+                        currentMode === 'objectives' ? "bg-purple-600 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
+                      )}
+                    >
+                      Objectives
+                    </button>
+                    <button
+                      onClick={() => {
+                        onModeChange('rivals');
+                        setIsOpen(false);
+                      }}
+                      className={clsx(
+                        "flex-1 py-2 text-sm font-bold rounded-md transition-all",
+                        currentMode === 'rivals' ? "bg-blue-600 text-white shadow-lg" : "text-slate-400 hover:text-white bg-slate-800"
+                      )}
+                    >
+                      Rivals
+                    </button>
+                </div>
               </div>
             </div>
 

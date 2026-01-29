@@ -3,7 +3,7 @@ export interface Task {
   description: string;
   target: number;
   autoIncrement?: boolean;
-  mode: 'normal' | 'rush' | 'objectives';
+  mode: 'normal' | 'rush' | 'objectives' | 'rivals';
   color: string;
   totalCompleted: number;
   matchCompleted: number;

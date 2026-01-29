@@ -22,7 +22,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
   const [description, setDescription] = useState('');
   const [target, setTarget] = useState('10');
   const [totalCompleted, setTotalCompleted] = useState('0');
-  const [mode, setMode] = useState<'normal' | 'rush'>('normal');
+  const [mode, setMode] = useState<'normal' | 'rush' | 'objectives' | 'rivals'>('normal');
   const [color, setColor] = useState(COLORS[Math.floor(Math.random() * COLORS.length)]);
   const [autoIncrement, setAutoIncrement] = useState(false);
 
@@ -115,12 +115,13 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
               <label className="block text-sm font-medium text-slate-400 mb-1">Tryb</label>
               <select 
                 value={mode}
-                onChange={(e) => setMode(e.target.value as 'normal' | 'rush' | 'objectives')}
+                onChange={(e) => setMode(e.target.value as 'normal' | 'rush' | 'objectives' | 'rivals')}
                 className="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-white focus:ring-2 focus:ring-emerald-500 outline-none transition-all"
               >
                 <option value="normal">Normal</option>
                 <option value="rush">Rush</option>
                 <option value="objectives">Objectives</option>
+                <option value="rivals">Rivals</option>
               </select>
             </div>
           </div>

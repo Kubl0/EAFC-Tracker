@@ -10,7 +10,7 @@ import { Menu, CompletedTasksModal } from './components/Menu';
 import { TaskModal } from './components/AddTaskModal';
 
 function App() {
-  const [currentMode, setCurrentMode] = useState<'normal' | 'rush' | 'objectives'>('objectives');
+  const [currentMode, setCurrentMode] = useState<'normal' | 'rush' | 'objectives' | 'rivals'>('objectives');
   const [showCompleted, setShowCompleted] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
