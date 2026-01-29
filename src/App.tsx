@@ -314,11 +314,17 @@ function App() {
               key={task.id}
               onClick={() => !isCompleted && !isMatchDone && !isAuto && !isEditMode && handleIncrement(task.id)}
               className={clsx(
-                "relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 shadow-lg cursor-pointer overflow-hidden min-h-[160px] group",
+                "relative flex flex-col justify-between rounded-2xl p-4 transition-all duration-200 shadow-lg overflow-hidden min-h-[160px] group",
                 task.color,
-                isCompleted ? "opacity-50 grayscale" : (isMatchDone || isAuto ? "brightness-90 ring-4 ring-emerald-400" : "hover:brightness-110 active:scale-95"),
-                isAuto && !isCompleted && "cursor-default active:scale-100 hover:brightness-100",
-                isEditMode && "ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 cursor-default hover:brightness-100"
+                !isEditMode && !isCompleted && !isMatchDone && !isAuto ? "cursor-pointer" : "cursor-default",
+                isCompleted 
+                  ? "opacity-50 grayscale" 
+                  : (isMatchDone || isAuto 
+                      ? "brightness-90 ring-4 ring-emerald-400" 
+                      : (!isEditMode ? "hover:brightness-110 active:scale-95" : "")
+                    ),
+                isAuto && !isCompleted && "hover:brightness-100",
+                isEditMode && "ring-2 ring-blue-400 ring-offset-2 ring-offset-slate-900 hover:brightness-100"
               )}
             >
               {/* Background Progress Bar */}
@@ -336,15 +342,15 @@ function App() {
                 <div className="absolute top-2 right-2 flex gap-2 z-10">
                   <button
                     onClick={(e) => handleEditClick(task, e)}
-                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-blue-500 transition-all active:scale-90"
+                    className="p-3 bg-black/40 rounded-full text-white hover:bg-blue-500 transition-all active:scale-90 shadow-lg"
                   >
-                    <Pencil size={16} />
+                    <Pencil size={20} />
                   </button>
                   <button
                     onClick={(e) => handleDeleteTask(task.id, e)}
-                    className="p-1.5 bg-black/20 rounded-full text-white/90 hover:text-white hover:bg-red-500 transition-all active:scale-90"
+                    className="p-3 bg-black/40 rounded-full text-white hover:bg-red-500 transition-all active:scale-90 shadow-lg"
                   >
-                    <Trash2 size={16} />
+                    <Trash2 size={20} />
                   </button>
                 </div>
               )}
