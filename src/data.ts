@@ -14,16 +14,4 @@ export const INITIAL_TASKS: Task[] = [
   { id: '10', description: 'Win in Rivals (1 French Player)', target: 10, color: 'bg-slate-600', mode: 'objectives', totalCompleted: 5, matchCompleted: 0 },
   { id: '21', description: 'Win in Champions (1 Spanish Player)', target: 5, color: 'bg-slate-600', mode: 'objectives', totalCompleted: 0, matchCompleted: 0 },
   { id: '22', description: 'Score a Low Driven Volley', target: 10, color: 'bg-slate-600', mode: 'objectives', totalCompleted: 5, matchCompleted: 0 },
-
-  // Existing tasks (moved to 'normal' mode or kept as is)
-  { id: '11', description: 'Outside Box (Papin)', target: 30, color: 'bg-red-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '12', description: 'Low Driven Volley (Papin)', target: 5, color: 'bg-orange-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '13', description: '1 Low Driven French (Papin)', target: 20, color: 'bg-amber-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '14', description: 'Chip Shot French (Papin)', target: 40, color: 'bg-green-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '15', description: 'Asist French prostopadle (Ginola/Papin)', target: 50, color: 'bg-teal-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '16', description: 'Volley Goal (Papin)', target: 15, color: 'bg-blue-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '17', description: 'LaLiga Assist (Griezmann/Koke)', target: 4, color: 'bg-indigo-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '18', description: 'Score English (Rogers)', target: 20, color: 'bg-purple-500', mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '19', description: '4 LaLiga', target: 20, color: 'bg-cyan-600', autoIncrement: true, mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
-  { id: '20', description: '3 Premier League', target: 25, color: 'bg-rose-600', autoIncrement: true, mode: 'normal', totalCompleted: 0, matchCompleted: 0 },
 ];
