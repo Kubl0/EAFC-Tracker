@@ -316,7 +316,7 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 p-4 pb-24 text-white">
+    <div className="min-h-screen bg-slate-900 p-4 pb-8 text-white">
       <header className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-2xl font-bold flex items-center gap-2">
