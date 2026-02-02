@@ -76,7 +76,6 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
               </button>
 
               <button
-              <button
                 onClick={() => {
                   onToggleEditMode();
                   setIsOpen(false);
