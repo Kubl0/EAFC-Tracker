@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy, Plus, Settings } from 'lucide-react';
+import { Menu as MenuIcon, CheckCircle, RotateCcw, X, Trophy, Plus, Settings, Users } from 'lucide-react';
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { Task } from '../taskTypes';
@@ -8,12 +8,13 @@ interface MenuProps {
   onModeChange: (mode: 'normal' | 'rush') => void;
   onFinishAll: () => void;
   onShowCompleted: () => void;
+  onShowSquad: () => void;
   onAddTask: () => void;
   isEditMode: boolean;
   onToggleEditMode: () => void;
 }
 
-export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, onAddTask, isEditMode, onToggleEditMode }: MenuProps) {
+export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, onShowSquad, onAddTask, isEditMode, onToggleEditMode }: MenuProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
@@ -63,6 +64,18 @@ export function Menu({ currentMode, onModeChange, onFinishAll, onShowCompleted, 
             </div>
 
             <div className="p-2">
+              <button
+                onClick={() => {
+                  onShowSquad();
+                  setIsOpen(false);
+                }}
+                className="w-full flex items-center gap-3 px-4 py-3 text-left text-slate-300 hover:bg-slate-700 hover:text-white rounded-lg transition-colors"
+              >
+                <Users size={20} className="text-emerald-400" />
+                <span>Sugerowany Skład</span>
+              </button>
+
+              <button
               <button
                 onClick={() => {
                   onToggleEditMode();

@@ -12,6 +12,7 @@ import { SquadOptimizer } from './components/SquadOptimizer';
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
   const [showCompleted, setShowCompleted] = useState(false);
+  const [showSquad, setShowSquad] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
   const [userId, setUserId] = useState<string>('');
@@ -47,7 +48,8 @@ function App() {
     color: dbTask.color,
     totalCompleted: dbTask.total_completed,
     matchCompleted: dbTask.match_completed,
-    requirements: dbTask.requirements || []
+    requirements: dbTask.requirements || [],
+    onePerMatch: dbTask.one_per_match ?? true
   });
 
   // Fetch data from Supabase
@@ -147,6 +149,9 @@ function App() {
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
     if (task.totalCompleted + task.matchCompleted >= task.target) return;
+    
+    // Check one per match limit
+    if ((task.onePerMatch ?? true) && task.matchCompleted >= 1) return;
 
     const newMatchCompleted = task.matchCompleted + 1;
     
@@ -265,6 +270,7 @@ function App() {
           color: taskData.color,
           auto_increment: taskData.autoIncrement,
           requirements: taskData.requirements,
+          one_per_match: taskData.onePerMatch,
           updated_at: new Date().toISOString()
       }).eq('id', editingTask.id);
 
@@ -279,7 +285,8 @@ function App() {
           mode: taskData.mode,
           color: taskData.color,
           auto_increment: taskData.autoIncrement || false,
-          requirements: taskData.requirements || []
+          requirements: taskData.requirements || [],
+          one_per_match: taskData.onePerMatch ?? true,
       };
 
       const { data } = await supabase.from('tasks').insert(newDbTask).select().single();
@@ -329,6 +336,7 @@ function App() {
             onModeChange={setCurrentMode}
             onFinishAll={handleFinishAll}
             onShowCompleted={() => setShowCompleted(true)}
+            onShowSquad={() => setShowSquad(true)}
             onAddTask={() => {
               setEditingTask(undefined);
               setShowTaskModal(true);
@@ -347,7 +355,12 @@ function App() {
         </button>
       </header>
 
-      <SquadOptimizer tasks={tasks} currentMode={currentMode} />
+      <SquadOptimizer 
+        tasks={tasks} 
+        currentMode={currentMode} 
+        isOpen={showSquad}
+        onClose={() => setShowSquad(false)}
+      />
 
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">
@@ -362,10 +375,18 @@ function App() {
           }
           // For normal mode, show normal, objectives and rivals
           return task.mode !== 'rush';
+        }).sort((a, b) => {
+           // Sort logic: Tasks done for this match go to bottom
+           const aDone = (a.onePerMatch ?? true) && a.matchCompleted >= 1;
+           const bDone = (b.onePerMatch ?? true) && b.matchCompleted >= 1;
+           
+           if (aDone && !bDone) return 1;
+           if (!aDone && bDone) return -1;
+           return 0;
         }).map(task => {
           const currentTotal = task.totalCompleted + task.matchCompleted;
           const isCompleted = currentTotal >= task.target;
-          const isMatchDone = task.matchCompleted >= 1;
+          const isMatchDone = (task.onePerMatch ?? true) && task.matchCompleted >= 1;
           const isAuto = !!task.autoIncrement;
           
           const progressPercent = Math.min(100, (currentTotal / task.target) * 100);
@@ -381,7 +402,7 @@ function App() {
                 isCompleted 
                   ? "opacity-50 grayscale" 
                   : (isMatchDone || isAuto 
-                      ? "brightness-90 ring-4 ring-emerald-400" 
+                      ? "brightness-75 saturate-50 ring-4 ring-emerald-400/50 scale-[0.98]" // Visually distinct for "done in match"
                       : (!isEditMode ? "hover:brightness-110 active:scale-95" : "")
                     ),
                 isAuto && !isCompleted && "hover:brightness-100",
@@ -440,7 +461,7 @@ function App() {
                 {task.matchCompleted > 0 && !task.autoIncrement && !isEditMode && (
                   <button 
                     onClick={(e) => handleDecrement(task.id, e)}
-                    className="p-2 bg-black/20 rounded-full hover:bg-black/40 transition-colors"
+                    className="p-2 bg-black/20 rounded-full hover:bg-black/40 transition-colors z-10"
                   >
                     <Minus size={20} />
                   </button>
