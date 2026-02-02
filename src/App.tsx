@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { INITIAL_TASKS } from './data';
 import { Task } from './taskTypes';
 import { clsx } from 'clsx';
 import { ChevronRight, Minus, Plus, Trophy, Trash2, Pencil } from 'lucide-react';
@@ -10,7 +9,7 @@ import { Menu, CompletedTasksModal } from './components/Menu';
 import { TaskModal } from './components/AddTaskModal';
 
 function App() {
-  const [currentMode, setCurrentMode] = useState<'normal' | 'rush' | 'objectives' | 'rivals'>('normal');
+  const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
   const [showCompleted, setShowCompleted] = useState(false);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | undefined>(undefined);
@@ -68,43 +67,9 @@ function App() {
       return;
     }
 
-    // 2. If data exists, sync with INITIAL_TASKS (Migration/Update logic)
+    // 2. If data exists, use it
     if (dbTasks && dbTasks.length > 0) {
-      let currentTasks = dbTasks.map(mapDbTaskToTask);
-      
-      // Check for missing tasks from INITIAL_TASKS
-      const missingTasks = INITIAL_TASKS.filter(initTask => 
-        !currentTasks.some(currTask => currTask.description === initTask.description)
-      );
-
-      if (missingTasks.length > 0) {
-        console.log('Found missing tasks, syncing...', missingTasks);
-        
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const newInserts = missingTasks.map((t: any) => ({
-          user_id: userId,
-          description: t.description,
-          target: t.target,
-          auto_increment: t.autoIncrement || false,
-          mode: t.mode,
-          color: t.color,
-          total_completed: t.totalCompleted || 0,
-          match_completed: t.matchCompleted || 0,
-        }));
-
-        const { data: insertedTasks, error: syncError } = await supabase
-          .from('tasks')
-          .insert(newInserts)
-          .select();
-
-        if (syncError) {
-          console.error('Error syncing tasks:', syncError);
-        } else if (insertedTasks) {
-          currentTasks = [...currentTasks, ...insertedTasks.map(mapDbTaskToTask)];
-        }
-      }
-      
-      setTasks(currentTasks);
+      setTasks(dbTasks.map(mapDbTaskToTask));
       setIsLoading(false);
       return;
     }
@@ -116,38 +81,35 @@ function App() {
       .eq('user_id', userId)
       .single();
 
-    let tasksToInsert = INITIAL_TASKS;
-
     if (legacyData && legacyData.data) {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const parsed = legacyData.data as any;
         if (Array.isArray(parsed)) {
-            tasksToInsert = parsed as Task[];
+            const tasksToInsert = parsed as Task[];
+            // 4. Insert initial data (either migrated or default) into 'tasks' table
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const dbInserts = tasksToInsert.map((t: any) => ({
+              user_id: userId,
+              description: t.description,
+              target: t.target,
+              auto_increment: t.autoIncrement || false,
+              mode: t.mode,
+              color: t.color,
+              total_completed: t.totalCompleted || 0,
+              match_completed: t.matchCompleted || 0,
+            }));
+
+            const { data: newTasks, error: insertError } = await supabase
+              .from('tasks')
+              .insert(dbInserts)
+              .select();
+
+            if (insertError) {
+              console.error('Error seeding tasks:', insertError);
+            } else if (newTasks) {
+              setTasks(newTasks.map(mapDbTaskToTask));
+            }
         }
-    }
-
-    // 4. Insert initial data (either migrated or default) into 'tasks' table
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const dbInserts = tasksToInsert.map((t: any) => ({
-      user_id: userId,
-      description: t.description,
-      target: t.target,
-      auto_increment: t.autoIncrement || false,
-      mode: t.mode,
-      color: t.color,
-      total_completed: t.totalCompleted || 0,
-      match_completed: t.matchCompleted || 0,
-    }));
-
-    const { data: newTasks, error: insertError } = await supabase
-      .from('tasks')
-      .insert(dbInserts)
-      .select();
-
-    if (insertError) {
-      console.error('Error seeding tasks:', insertError);
-    } else if (newTasks) {
-      setTasks(newTasks.map(mapDbTaskToTask));
     }
     
     setIsLoading(false);
@@ -383,13 +345,12 @@ function App() {
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">
         {tasks.filter(task => {
-          // Filter by mode
-          if (task.mode !== currentMode) return false;
-          
-          // Filter out completed tasks
-          if ((task.totalCompleted + task.matchCompleted) >= task.target) return false;
-          
-          return true;
+          // Filter by mode if it's rush, otherwise show everything else as normal
+          if (currentMode === 'rush') {
+            return task.mode === 'rush';
+          }
+          // For normal mode, show normal, objectives and rivals
+          return task.mode !== 'rush';
         }).map(task => {
           const currentTotal = task.totalCompleted + task.matchCompleted;
           const isCompleted = currentTotal >= task.target;
