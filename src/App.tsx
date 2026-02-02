@@ -7,6 +7,7 @@ import { supabase } from './lib/supabase';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Menu, CompletedTasksModal } from './components/Menu';
 import { TaskModal } from './components/AddTaskModal';
+import { SquadOptimizer } from './components/SquadOptimizer';
 
 function App() {
   const [currentMode, setCurrentMode] = useState<'normal' | 'rush'>('normal');
@@ -45,7 +46,8 @@ function App() {
     mode: dbTask.mode,
     color: dbTask.color,
     totalCompleted: dbTask.total_completed,
-    matchCompleted: dbTask.match_completed
+    matchCompleted: dbTask.match_completed,
+    requirements: dbTask.requirements || []
   });
 
   // Fetch data from Supabase
@@ -97,6 +99,7 @@ function App() {
               color: t.color,
               total_completed: t.totalCompleted || 0,
               match_completed: t.matchCompleted || 0,
+              requirements: t.requirements || []
             }));
 
             const { data: newTasks, error: insertError } = await supabase
@@ -261,6 +264,7 @@ function App() {
           mode: taskData.mode,
           color: taskData.color,
           auto_increment: taskData.autoIncrement,
+          requirements: taskData.requirements,
           updated_at: new Date().toISOString()
       }).eq('id', editingTask.id);
 
@@ -275,6 +279,7 @@ function App() {
           mode: taskData.mode,
           color: taskData.color,
           auto_increment: taskData.autoIncrement || false,
+          requirements: taskData.requirements || []
       };
 
       const { data } = await supabase.from('tasks').insert(newDbTask).select().single();
@@ -341,6 +346,8 @@ function App() {
           <ChevronRight size={20} />
         </button>
       </header>
+
+      <SquadOptimizer tasks={tasks} currentMode={currentMode} />
 
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">

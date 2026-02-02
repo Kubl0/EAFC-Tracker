@@ -1,12 +1,20 @@
+export interface Requirement {
+  id: string;
+  type: 'league' | 'nation' | 'club' | 'other';
+  value: string;
+  count: number;
+}
+
 export interface Task {
   id: string;
   description: string;
   target: number;
   autoIncrement?: boolean;
-  mode: 'normal' | 'rush' | 'objectives' | 'rivals';
+  mode: 'normal' | 'rush';
   color: string;
   totalCompleted: number;
   matchCompleted: number;
+  requirements?: Requirement[];
 }
 
 // Deprecated: Only used for migration from v1 to v2

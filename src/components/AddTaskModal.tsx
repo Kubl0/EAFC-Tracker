@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { X, Check } from 'lucide-react';
-import { Task } from '../taskTypes';
+import { X, Check, Plus, Trash2 } from 'lucide-react';
+import { Task, Requirement } from '../taskTypes';
 
 interface TaskModalProps {
   isOpen: boolean;
@@ -22,9 +22,10 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
   const [description, setDescription] = useState('');
   const [target, setTarget] = useState('10');
   const [totalCompleted, setTotalCompleted] = useState('0');
-  const [mode, setMode] = useState<'normal' | 'rush' | 'objectives' | 'rivals'>('normal');
+  const [mode, setMode] = useState<'normal' | 'rush'>('normal');
   const [color, setColor] = useState(COLORS[Math.floor(Math.random() * COLORS.length)]);
   const [autoIncrement, setAutoIncrement] = useState(false);
+  const [requirements, setRequirements] = useState<Requirement[]>([]);
 
   useEffect(() => {
     if (isOpen && initialData) {
@@ -34,6 +35,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       setMode(initialData.mode);
       setColor(initialData.color);
       setAutoIncrement(initialData.autoIncrement || false);
+      setRequirements(initialData.requirements || []);
     } else if (isOpen) {
       // Reset defaults for new task
       setDescription('');
@@ -42,6 +44,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       setMode('normal');
       setColor(COLORS[Math.floor(Math.random() * COLORS.length)]);
       setAutoIncrement(false);
+      setRequirements([]);
     }
   }, [isOpen, initialData]);
 
@@ -55,14 +58,27 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       totalCompleted: parseInt(totalCompleted) || 0,
       mode,
       color,
-      autoIncrement
+      autoIncrement,
+      requirements
     });
     onClose();
   };
 
+  const addRequirement = () => {
+    setRequirements([...requirements, { id: crypto.randomUUID(), type: 'league', value: '', count: 1 }]);
+  };
+
+  const updateRequirement = (id: string, field: keyof Requirement, value: any) => {
+    setRequirements(prev => prev.map(r => r.id === id ? { ...r, [field]: value } : r));
+  };
+
+  const removeRequirement = (id: string) => {
+    setRequirements(prev => prev.filter(r => r.id !== id));
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200 overflow-y-auto">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 my-8">
         <div className="p-4 border-b border-slate-800 flex justify-between items-center bg-slate-800/50">
           <h2 className="text-xl font-bold text-white">{title}</h2>
           <button 
@@ -121,6 +137,63 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
                 <option value="normal">Normal</option>
                 <option value="rush">Rush</option>
               </select>
+            </div>
+          </div>
+
+          {/* Requirements Section */}
+          <div className="border-t border-slate-800 pt-4">
+            <div className="flex justify-between items-center mb-2">
+              <label className="block text-sm font-medium text-slate-400">Wymagania Składu</label>
+              <button
+                type="button"
+                onClick={addRequirement}
+                className="text-xs bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 px-2 py-1 rounded-md flex items-center gap-1 transition-colors"
+              >
+                <Plus size={14} /> Dodaj
+              </button>
+            </div>
+            
+            <div className="space-y-2">
+              {requirements.map((req) => (
+                <div key={req.id} className="flex gap-2 items-start bg-slate-800/30 p-2 rounded-lg border border-slate-700/50">
+                  <div className="grid grid-cols-12 gap-2 w-full">
+                    <select
+                      value={req.type}
+                      onChange={(e) => updateRequirement(req.id, 'type', e.target.value)}
+                      className="col-span-4 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none"
+                    >
+                      <option value="league">Liga</option>
+                      <option value="nation">Narodowość</option>
+                      <option value="club">Klub</option>
+                      <option value="other">Inne</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={req.value}
+                      onChange={(e) => updateRequirement(req.id, 'value', e.target.value)}
+                      placeholder="Wartość (np. Premier League)"
+                      className="col-span-6 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none"
+                    />
+                    <input
+                      type="number"
+                      value={req.count}
+                      onChange={(e) => updateRequirement(req.id, 'count', parseInt(e.target.value) || 1)}
+                      min="1"
+                      className="col-span-2 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none text-center"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeRequirement(req.id)}
+                    className="p-1 text-slate-500 hover:text-red-400 transition-colors"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
+              ))}
+              {requirements.length === 0 && (
+                <p className="text-xs text-slate-600 italic text-center py-2">Brak wymagań</p>
+              )}
             </div>
           </div>
 
