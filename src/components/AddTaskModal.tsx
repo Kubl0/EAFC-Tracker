@@ -218,17 +218,32 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
             </div>
           </div>
 
-          <div className="flex items-center gap-3 bg-slate-800/50 p-3 rounded-lg border border-slate-700">
-            <input 
-              type="checkbox" 
-              id="autoIncrement"
-              checked={autoIncrement}
-              onChange={(e) => setAutoIncrement(e.target.checked)}
-              className="w-5 h-5 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 bg-slate-700"
-            />
-            <label htmlFor="autoIncrement" className="text-sm text-slate-300 cursor-pointer select-none">
-              Auto-increment (+1 za każdy mecz)
-            </label>
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center gap-3 bg-slate-800/50 p-3 rounded-lg border border-slate-700">
+              <input 
+                type="checkbox" 
+                id="autoIncrement"
+                checked={autoIncrement}
+                onChange={(e) => setAutoIncrement(e.target.checked)}
+                className="w-5 h-5 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 bg-slate-700"
+              />
+              <label htmlFor="autoIncrement" className="text-sm text-slate-300 cursor-pointer select-none">
+                Auto-increment (+1 za każdy mecz)
+              </label>
+            </div>
+
+            <div className="flex items-center gap-3 bg-slate-800/50 p-3 rounded-lg border border-slate-700">
+              <input 
+                type="checkbox" 
+                id="onePerMatch"
+                checked={onePerMatch}
+                onChange={(e) => setOnePerMatch(e.target.checked)}
+                className="w-5 h-5 rounded border-slate-600 text-emerald-500 focus:ring-emerald-500 bg-slate-700"
+              />
+              <label htmlFor="onePerMatch" className="text-sm text-slate-300 cursor-pointer select-none">
+                Limit 1 na mecz (wyłącz, jeśli można zrobić wiele razy w 1 meczu)
+              </label>
+            </div>
           </div>
 
           <button
