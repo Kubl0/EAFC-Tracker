@@ -1,6 +1,6 @@
 export interface Requirement {
   id: string;
-  type: 'league' | 'nation' | 'club' | 'other';
+  type: 'league' | 'nation' | 'club' | 'position' | 'other';
   value: string;
   count: number;
 }
