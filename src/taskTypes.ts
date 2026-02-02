@@ -15,6 +15,7 @@ export interface Task {
   totalCompleted: number;
   matchCompleted: number;
   requirements?: Requirement[];
+  onePerMatch?: boolean;
 }
 
 // Deprecated: Only used for migration from v1 to v2

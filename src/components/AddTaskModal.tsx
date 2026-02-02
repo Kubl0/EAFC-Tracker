@@ -25,6 +25,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
   const [mode, setMode] = useState<'normal' | 'rush'>('normal');
   const [color, setColor] = useState(COLORS[Math.floor(Math.random() * COLORS.length)]);
   const [autoIncrement, setAutoIncrement] = useState(false);
+  const [onePerMatch, setOnePerMatch] = useState(true);
   const [requirements, setRequirements] = useState<Requirement[]>([]);
 
   useEffect(() => {
@@ -35,6 +36,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       setMode(initialData.mode);
       setColor(initialData.color);
       setAutoIncrement(initialData.autoIncrement || false);
+      setOnePerMatch(initialData.onePerMatch ?? true);
       setRequirements(initialData.requirements || []);
     } else if (isOpen) {
       // Reset defaults for new task
@@ -44,6 +46,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       setMode('normal');
       setColor(COLORS[Math.floor(Math.random() * COLORS.length)]);
       setAutoIncrement(false);
+      setOnePerMatch(true);
       setRequirements([]);
     }
   }, [isOpen, initialData]);
@@ -59,6 +62,7 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
       mode,
       color,
       autoIncrement,
+      onePerMatch,
       requirements
     });
     onClose();
@@ -165,13 +169,14 @@ export function TaskModal({ isOpen, onClose, onSave, initialData, title }: TaskM
                       <option value="league">Liga</option>
                       <option value="nation">Narodowość</option>
                       <option value="club">Klub</option>
+                      <option value="position">Pozycja</option>
                       <option value="other">Inne</option>
                     </select>
                     <input
                       type="text"
                       value={req.value}
                       onChange={(e) => updateRequirement(req.id, 'value', e.target.value)}
-                      placeholder="Wartość (np. Premier League)"
+                      placeholder="Wartość (np. Premier League, CB)"
                       className="col-span-6 bg-slate-800 border border-slate-700 rounded px-2 py-1 text-xs text-white outline-none"
                     />
                     <input
