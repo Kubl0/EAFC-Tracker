@@ -352,6 +352,10 @@ function App() {
       {/* Grid Layout - 2 per row as requested */}
       <div className="grid grid-cols-2 gap-4 auto-rows-fr pb-8">
         {tasks.filter(task => {
+          // Hide completed tasks from main view
+          const isCompleted = (task.totalCompleted + task.matchCompleted) >= task.target;
+          if (isCompleted) return false;
+
           // Filter by mode if it's rush, otherwise show everything else as normal
           if (currentMode === 'rush') {
             return task.mode === 'rush';
